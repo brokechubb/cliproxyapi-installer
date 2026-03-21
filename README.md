@@ -26,10 +26,10 @@ Comprehensive Linux installation scripts for [CLIProxyAPI](https://github.com/ro
 
 ```bash
 # Download and run the installer
-curl -fsSL https://raw.githubusercontent.com/abwuge/cliproxyapi-installer/refs/heads/master/cliproxyapi-installer | bash
+curl -fsSL https://raw.githubusercontent.com/brokechubb/cliproxyapi-installer/refs/heads/master/cliproxyapi-installer | bash
 
 # Or clone and run manually
-git clone https://github.com/abwuge/cliproxyapi-installer.git
+git clone https://github.com/brokechubb/cliproxyapi-installer.git
 cd cliproxyapi-installer
 ./cliproxyapi-installer
 ```
@@ -38,10 +38,10 @@ cd cliproxyapi-installer
 
 ```bash
 # Download and run the installer
-curl -fsSL https://raw.githubusercontent.com/abwuge/cliproxyapi-installer/refs/heads/master/cliproxyapiplus-installer | bash
+curl -fsSL https://raw.githubusercontent.com/brokechubb/cliproxyapi-installer/refs/heads/master/cliproxyapiplus-installer | bash
 
 # Or clone and run manually
-git clone https://github.com/abwuge/cliproxyapi-installer.git
+git clone https://github.com/brokechubb/cliproxyapi-installer.git
 cd cliproxyapi-installer
 ./cliproxyapiplus-installer
 ```
@@ -516,7 +516,7 @@ These installer scripts are released under the same license as CLIProxyAPI and C
 
 - **CLIProxyAPI Documentation**: https://github.com/router-for-me/CLIProxyAPI
 - **CLIProxyAPIPlus Documentation**: https://github.com/router-for-me/CLIProxyAPIPlus
-- **Installer Issues**: https://github.com/abwuge/cliproxyapi-installer/issues
+- **Installer Issues**: https://github.com/brokechubb/cliproxyapi-installer/issues
 - **General Help**: Run `./cliproxyapi-installer --help` or `./cliproxyapiplus-installer --help`
 
 ## Changelog
