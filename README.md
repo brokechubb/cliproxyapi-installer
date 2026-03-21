@@ -1,6 +1,13 @@
-# CLIProxyAPI Linux Installer
+# CLIProxyAPI & CLIProxyAPIPlus Linux Installers
 
-A comprehensive Linux installation script for [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) that automates installation, upgrades, and management of the CLIProxyAPI service.
+Comprehensive Linux installation scripts for [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) and [CLIProxyAPIPlus](https://github.com/router-for-me/CLIProxyAPIPlus) that automate installation, upgrades, and management of each service.
+
+## Installers
+
+| Installer | Target Project | Executable | Install Directory |
+|-----------|---------------|------------|-------------------|
+| `cliproxyapi-installer` | [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) | `cli-proxy-api` | `~/cliproxyapi/` |
+| `cliproxyapiplus-installer` | [CLIProxyAPIPlus](https://github.com/router-for-me/CLIProxyAPIPlus) | `cli-proxy-api-plus` | `~/cliproxyapiplus/` |
 
 ## Features
 
@@ -19,15 +26,29 @@ A comprehensive Linux installation script for [CLIProxyAPI](https://github.com/r
 
 ```bash
 # Download and run the installer
-curl -fsSL https://raw.githubusercontent.com/brokechubb/cliproxyapi-installer/refs/heads/master/cliproxyapi-installer | bash
+curl -fsSL https://raw.githubusercontent.com/abwuge/cliproxyapi-installer/refs/heads/master/cliproxyapi-installer | bash
 
 # Or clone and run manually
-git clone https://github.com/brokechubb/cliproxyapi-installer.git
+git clone https://github.com/abwuge/cliproxyapi-installer.git
 cd cliproxyapi-installer
 ./cliproxyapi-installer
 ```
 
+### Install CLIProxyAPIPlus
+
+```bash
+# Download and run the installer
+curl -fsSL https://raw.githubusercontent.com/abwuge/cliproxyapi-installer/refs/heads/master/cliproxyapiplus-installer | bash
+
+# Or clone and run manually
+git clone https://github.com/abwuge/cliproxyapi-installer.git
+cd cliproxyapi-installer
+./cliproxyapiplus-installer
+```
+
 ### After Installation
+
+#### CLIProxyAPI
 
 1. **Configure API keys** (if not automatically generated):
    ```bash
@@ -45,46 +66,77 @@ cd cliproxyapi-installer
    ```
 
 3. **Start the service**:
-     ```bash
-     # Direct execution
-     ./cli-proxy-api
+   ```bash
+   # Direct execution
+   ./cli-proxy-api
 
-     # Or as a systemd service (recommended)
-     systemctl --user enable cliproxyapi.service
-     systemctl --user start cliproxyapi.service
-     systemctl --user status cliproxyapi.service
-     ```
+   # Or as a systemd service (recommended)
+   systemctl --user enable cliproxyapi.service
+   systemctl --user start cliproxyapi.service
+   systemctl --user status cliproxyapi.service
+   ```
+
+#### CLIProxyAPIPlus
+
+1. **Configure API keys** (if not automatically generated):
+   ```bash
+   cd ~/cliproxyapiplus
+   nano config.yaml
+   ```
+
+2. **Set up authentication** (choose one or more):
+   ```bash
+   ./cli-proxy-api-plus --login           # For Gemini
+   ./cli-proxy-api-plus --codex-login     # For OpenAI
+   ./cli-proxy-api-plus --claude-login    # For Claude
+   ./cli-proxy-api-plus --qwen-login      # For Qwen
+   ./cli-proxy-api-plus --iflow-login     # For iFlow
+   ```
+
+3. **Start the service**:
+   ```bash
+   # Direct execution
+   ./cli-proxy-api-plus
+
+   # Or as a systemd service (recommended)
+   systemctl --user enable cliproxyapiplus.service
+   systemctl --user start cliproxyapiplus.service
+   systemctl --user status cliproxyapiplus.service
+   ```
 
 4. **Enable autostart on boot** (recommended):
-     ```bash
-     # Enable the service to start automatically on user login
-     systemctl --user enable cliproxyapi.service
-     
-     # Verify it's enabled
-     systemctl --user is-enabled cliproxyapi.service
-     ```
+   ```bash
+   # For CLIProxyAPI
+   systemctl --user enable cliproxyapi.service
+   systemctl --user is-enabled cliproxyapi.service
 
-> **💡 Pro Tip**: The installer automatically manages the systemd service during upgrades. If the service is running when you upgrade, it will be gracefully stopped, updated, and restarted automatically.
+   # For CLIProxyAPIPlus
+   systemctl --user enable cliproxyapiplus.service
+   systemctl --user is-enabled cliproxyapiplus.service
+   ```
+
+> **💡 Pro Tip**: The installers automatically manage the systemd service during upgrades. If the service is running when you upgrade, it will be gracefully stopped, updated, and restarted automatically.
 
 ## Usage
 
-The installer script supports multiple commands:
+Both installer scripts support the same commands:
 
 ```bash
 ./cliproxyapi-installer [COMMAND]
+./cliproxyapiplus-installer [COMMAND]
 ```
 
 ### Commands
 
 | Command | Description |
 |---------|-------------|
-| `install` / `upgrade` | Install or upgrade CLIProxyAPI (default) |
+| `install` / `upgrade` | Install or upgrade (default) |
 | `status` | Show current installation status |
 | `auth` | Display authentication setup information |
 | `check-config` | Verify configuration and API keys |
 | `generate-key` | Generate a new API key |
 | `manage-docs` | Manage documentation and check consistency |
-| `uninstall` | Remove CLIProxyAPI completely |
+| `uninstall` | Remove completely |
 | `-h` / `--help` | Show help message |
 
 ### Examples
@@ -92,27 +144,34 @@ The installer script supports multiple commands:
 ```bash
 # Install or upgrade to the latest version
 ./cliproxyapi-installer
+./cliproxyapiplus-installer
 
 # Check current installation status
 ./cliproxyapi-installer status
+./cliproxyapiplus-installer status
 
 # Verify your configuration
 ./cliproxyapi-installer check-config
+./cliproxyapiplus-installer check-config
 
 # Generate a new API key
 ./cliproxyapi-installer generate-key
+./cliproxyapiplus-installer generate-key
 
 # Show authentication setup info
 ./cliproxyapi-installer auth
+./cliproxyapiplus-installer auth
 
 # Uninstall completely
 ./cliproxyapi-installer uninstall
+./cliproxyapiplus-installer uninstall
 ```
 
 ## Configuration
 
-### Installation Directory
-CLIProxyAPI is installed to `~/cliproxyapi/` with the following structure:
+### Installation Directories
+
+**CLIProxyAPI** is installed to `~/cliproxyapi/`:
 ```
 ~/cliproxyapi/
 ├── cli-proxy-api          # Main executable
@@ -123,25 +182,47 @@ CLIProxyAPI is installed to `~/cliproxyapi/` with the following structure:
 └── config_backup/         # Configuration backups
 ```
 
+**CLIProxyAPIPlus** is installed to `~/cliproxyapiplus/`:
+```
+~/cliproxyapiplus/
+├── cli-proxy-api-plus     # Main executable
+├── config.yaml            # Configuration file
+├── cliproxyapiplus.service # Systemd service file
+├── version.txt            # Current version info
+├── x.x.x/                 # Version-specific directory
+└── config_backup/         # Configuration backups
+```
+
 ### API Keys
 
-The installer automatically generates secure API keys in OpenAI format (`sk-...`). These keys are used for authenticating requests to your proxy server, **not** for provider authentication.
+The installers automatically generate secure API keys in OpenAI format (`sk-...`). These keys are used for authenticating requests to your proxy server, **not** for provider authentication.
 
 To view or modify your API keys:
 ```bash
-cd ~/cliproxyapi
-nano config.yaml
+# CLIProxyAPI
+cd ~/cliproxyapi && nano config.yaml
+
+# CLIProxyAPIPlus
+cd ~/cliproxyapiplus && nano config.yaml
 ```
 
 ### Authentication Providers
 
-CLIProxyAPI supports multiple AI providers:
+Both CLIProxyAPI and CLIProxyAPIPlus support multiple AI providers:
 
+**CLIProxyAPI:**
 - **Gemini (Google)**: `./cli-proxy-api --login`
 - **OpenAI (Codex/GPT)**: `./cli-proxy-api --codex-login`
 - **Claude (Anthropic)**: `./cli-proxy-api --claude-login`
 - **Qwen (Qwen Chat)**: `./cli-proxy-api --qwen-login`
 - **iFlow**: `./cli-proxy-api --iflow-login`
+
+**CLIProxyAPIPlus:**
+- **Gemini (Google)**: `./cli-proxy-api-plus --login`
+- **OpenAI (Codex/GPT)**: `./cli-proxy-api-plus --codex-login`
+- **Claude (Anthropic)**: `./cli-proxy-api-plus --claude-login`
+- **Qwen (Qwen Chat)**: `./cli-proxy-api-plus --qwen-login`
+- **iFlow**: `./cli-proxy-api-plus --iflow-login`
 
 Add `--no-browser` to any login command to print the URL instead of opening a browser automatically.
 
@@ -170,11 +251,11 @@ sudo dnf install curl wget tar
 
 ## Systemd Service
 
-The installer creates and manages a systemd service file for easy lifecycle management:
+Each installer creates and manages a dedicated systemd service file.
 
 ### ✨ Smart Service Management
 
-The installer provides intelligent service handling during upgrades:
+The installers provide intelligent service handling during upgrades:
 
 - **Automatic Detection**: Detects if the service is running before upgrades
 - **Graceful Shutdown**: Safely stops the service before applying updates
@@ -183,29 +264,29 @@ The installer provides intelligent service handling during upgrades:
 
 ### Basic Service Management
 
+**CLIProxyAPI:**
 ```bash
-# Enable the service (starts on user login)
 systemctl --user enable cliproxyapi.service
-
-# Start the service
 systemctl --user start cliproxyapi.service
-
-# Check service status
 systemctl --user status cliproxyapi.service
-
-# View service logs
 journalctl --user -u cliproxyapi.service -f
-
-# Stop the service
 systemctl --user stop cliproxyapi.service
-
-# Restart the service
 systemctl --user restart cliproxyapi.service
+```
+
+**CLIProxyAPIPlus:**
+```bash
+systemctl --user enable cliproxyapiplus.service
+systemctl --user start cliproxyapiplus.service
+systemctl --user status cliproxyapiplus.service
+journalctl --user -u cliproxyapiplus.service -f
+systemctl --user stop cliproxyapiplus.service
+systemctl --user restart cliproxyapiplus.service
 ```
 
 ### Service Status During Upgrades
 
-When you run `./cliproxyapi-installer upgrade`, the installer will:
+When you run `./cliproxyapi-installer upgrade` (or `./cliproxyapiplus-installer upgrade`), the installer will:
 
 1. **Check** if the service is currently running
 2. **Stop** the service gracefully if it's active
@@ -216,31 +297,34 @@ When you run `./cliproxyapi-installer upgrade`, the installer will:
 You'll see output like:
 ```
 [INFO] Service is currently running and will be restarted after upgrade
-[INFO] Stopping CLIProxyAPI service...
+[INFO] Stopping CLIProxyAPIPlus service...
 [SUCCESS] Service stopped
 ...
-[INFO] Restarting CLIProxyAPI service...
+[INFO] Restarting CLIProxyAPIPlus service...
 [SUCCESS] Service restarted successfully
 ```
 
 ### Autostart Configuration
 
-**To enable CLIProxyAPI to start automatically on system boot:**
+**To enable autostart on system boot:**
 
 ```bash
-# Enable the service for automatic startup on user login
+# CLIProxyAPI
 systemctl --user enable cliproxyapi.service
-
-# Verify the service is enabled
 systemctl --user is-enabled cliproxyapi.service
 
-# Check if the service will start on boot
-systemctl --user is-active cliproxyapi.service
+# CLIProxyAPIPlus
+systemctl --user enable cliproxyapiplus.service
+systemctl --user is-enabled cliproxyapiplus.service
 ```
 
 **To disable autostart:**
 ```bash
+# CLIProxyAPI
 systemctl --user disable cliproxyapi.service
+
+# CLIProxyAPIPlus
+systemctl --user disable cliproxyapiplus.service
 ```
 
 **Important Notes:**
@@ -253,7 +337,7 @@ systemctl --user disable cliproxyapi.service
 # Reload systemd daemon
 systemctl --user daemon-reload
 
-# Check service status for errors
+# Check service status for errors (replace with cliproxyapiplus.service for Plus)
 systemctl --user status cliproxyapi.service
 
 # View detailed logs
@@ -261,6 +345,8 @@ journalctl --user -u cliproxyapi.service -n 50
 
 # Check if service file exists
 ls -la ~/.config/systemd/user/cliproxyapi.service
+# Or for Plus:
+ls -la ~/.config/systemd/user/cliproxyapiplus.service
 ```
 
 ## Troubleshooting
@@ -270,13 +356,15 @@ ls -la ~/.config/systemd/user/cliproxyapi.service
 1. **Permission Denied**
     ```bash
     chmod +x cliproxyapi-installer
+    # Or for Plus:
+    chmod +x cliproxyapiplus-installer
     ```
 
 2. **Missing Dependencies**
     ```bash
     # Check what's missing
     ./cliproxyapi-installer status
-    
+
     # Install required tools
     sudo apt-get install curl wget tar  # Ubuntu/Debian
     ```
@@ -284,65 +372,72 @@ ls -la ~/.config/systemd/user/cliproxyapi.service
 3. **API Keys Not Configured**
     ```bash
     ./cliproxyapi-installer check-config
+    # Or: ./cliproxyapiplus-installer check-config
     # Follow the instructions to configure API keys
     ```
 
 4. **Service Won't Start**
     ```bash
-    # Check service logs
+    # Check service logs (replace service name as needed)
     journalctl --user -u cliproxyapi.service -n 50
-    
+    journalctl --user -u cliproxyapiplus.service -n 50
+
     # Check configuration
     ./cliproxyapi-installer check-config
+    ./cliproxyapiplus-installer check-config
     ```
 
 5. **Port Already in Use**
     ```bash
     # Check what's using port 8317
     netstat -tlnp | grep 8317
-    
-    # Stop the existing process
-    pkill cli-proxy-api
-    
+
+    # Stop the service to free the port
+    systemctl --user stop cliproxyapi.service
+    # Or: systemctl --user stop cliproxyapiplus.service
+
     # Then restart the service
     systemctl --user restart cliproxyapi.service
+    # Or: systemctl --user restart cliproxyapiplus.service
     ```
 
 6. **Systemd Service Issues**
     ```bash
     # Reload systemd daemon
     systemctl --user daemon-reload
-    
+
     # Check if service file exists
     ls -la ~/.config/systemd/user/cliproxyapi.service
-    
+
     # Reset service (disable and re-enable)
     systemctl --user disable cliproxyapi.service
     systemctl --user enable cliproxyapi.service
     systemctl --user start cliproxyapi.service
+    # (Replace with cliproxyapiplus.service for Plus)
     ```
 
 7. **Upgrade Service Issues**
     ```bash
     # If service doesn't restart after upgrade
     systemctl --user status cliproxyapi.service
-    
+
     # Check recent service logs
     journalctl --user -u cliproxyapi.service -n 20
-    
+
     # Manually restart if needed
     systemctl --user restart cliproxyapi.service
     ```
 
 8. **Configuration Protection Issues**
     ```bash
-    # If your config was accidentally overwritten (should never happen)
     # Check backup directory
     ls -la ~/cliproxyapi/config_backup/
-    
+    # Or for Plus:
+    ls -la ~/cliproxyapiplus/config_backup/
+
     # Restore from latest backup
     cp ~/cliproxyapi/config_backup/config_YYYYMMDD_HHMMSS.yaml ~/cliproxyapi/config.yaml
-    
+
     # Restart service after restoring
     systemctl --user restart cliproxyapi.service
     ```
@@ -352,12 +447,15 @@ ls -la ~/.config/systemd/user/cliproxyapi.service
 ```bash
 # Show all available commands
 ./cliproxyapi-installer --help
+./cliproxyapiplus-installer --help
 
 # Check installation status
 ./cliproxyapi-installer status
+./cliproxyapiplus-installer status
 
 # Verify configuration
 ./cliproxyapi-installer check-config
+./cliproxyapiplus-installer check-config
 ```
 
 ## Security Considerations
@@ -370,19 +468,21 @@ ls -la ~/.config/systemd/user/cliproxyapi.service
 
 ## Updates and Upgrades
 
-The installer automatically checks for newer versions:
+The installers automatically check for newer versions:
 
 ```bash
 # Check for updates and upgrade if available
 ./cliproxyapi-installer upgrade
+./cliproxyapiplus-installer upgrade
 
 # Or simply run (upgrade is the default action)
 ./cliproxyapi-installer
+./cliproxyapiplus-installer
 ```
 
 ### Smart Upgrade Process
 
-During upgrades, the installer provides intelligent service management:
+During upgrades, the installers provide intelligent service management:
 
 - **🔄 Service Management**: If the service is running, it's automatically stopped before upgrade and restarted afterward
 - **🛡️ Configuration Protection**: Your `config.yaml` file is **never overwritten** - user modifications are preserved
@@ -410,20 +510,27 @@ During upgrades, the installer provides intelligent service management:
 
 ## License
 
-This installer script is released under the same license as CLIProxyAPI.
+These installer scripts are released under the same license as CLIProxyAPI and CLIProxyAPIPlus.
 
 ## Support
 
 - **CLIProxyAPI Documentation**: https://github.com/router-for-me/CLIProxyAPI
-- **Installer Issues**: https://github.com/brokechubb/cliproxyapi-installer/issues
-- **General Help**: Run `./cliproxyapi-installer --help`
+- **CLIProxyAPIPlus Documentation**: https://github.com/router-for-me/CLIProxyAPIPlus
+- **Installer Issues**: https://github.com/abwuge/cliproxyapi-installer/issues
+- **General Help**: Run `./cliproxyapi-installer --help` or `./cliproxyapiplus-installer --help`
 
 ## Changelog
 
 ### Recent Improvements
 
+#### ✅ **CLIProxyAPIPlus Installer Added**
+- **New Installer**: `cliproxyapiplus-installer` for [CLIProxyAPIPlus](https://github.com/router-for-me/CLIProxyAPIPlus)
+- **Dedicated Install Directory**: Installs to `~/cliproxyapiplus/` separate from CLIProxyAPI
+- **Plus Executable**: Manages the `cli-proxy-api-plus` binary
+- **Plus Service**: Creates and manages the `cliproxyapiplus.service` systemd service
+
 #### ✅ **Smart Service Management**
-- **Automatic Service Detection**: Installer detects if CLIProxyAPI service is running before upgrades
+- **Automatic Service Detection**: Installer detects if the service is running before upgrades
 - **Graceful Service Handling**: Service is properly stopped before upgrade and restarted afterward
 - **State Preservation**: Service maintains its previous running state after upgrades
 - **Enhanced Logging**: Clear feedback about service status throughout the upgrade process
@@ -441,4 +548,4 @@ This installer script is released under the same license as CLIProxyAPI.
 
 ---
 
-**Note**: This installer is specifically for Linux systems. For other operating systems, please refer to the main CLIProxyAPI repository.
+**Note**: These installers are specifically for Linux systems. For other operating systems, please refer to the main CLIProxyAPI or CLIProxyAPIPlus repositories.
