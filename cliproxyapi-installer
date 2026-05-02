@@ -12,6 +12,8 @@ REPO_NAME="CLIProxyAPI"
 INSTALL_DIR="$HOME/cliproxyapi"
 API_URL="https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest"
 SCRIPT_NAME="cliproxyapi-installer"
+SERVICE_NAME="cliproxyapi.service"
+USER_SYSTEMD_DIR="$HOME/.config/systemd/user"
 
 # Colors for output
 RED='\033[0;31m'
@@ -289,10 +291,10 @@ show_quick_start() {
         echo -e "${BLUE}4. Start the service:${NC}"
         echo -e "   ${CYAN}./cli-proxy-api${NC}"
         echo
-        echo -e "${BLUE}5. Or run as a systemd service:${NC}"
-        echo -e "   ${CYAN}systemctl --user enable cliproxyapi.service${NC}"
+        echo -e "${BLUE}5. Or run as a user systemd service:${NC}"
         echo -e "   ${CYAN}systemctl --user start cliproxyapi.service${NC}"
         echo -e "   ${CYAN}systemctl --user status cliproxyapi.service${NC}"
+        echo -e "   ${CYAN}systemctl --user enable cliproxyapi.service${NC}  # optional autostart"
         echo
         echo -e "${BLUE}6. Read the full documentation:${NC}"
         echo -e "   ${CYAN}https://github.com/router-for-me/CLIProxyAPI${NC}"
@@ -300,10 +302,10 @@ show_quick_start() {
         echo -e "${BLUE}3. Start the service:${NC}"
         echo -e "   ${CYAN}./cli-proxy-api${NC}"
         echo
-        echo -e "${BLUE}4. Or run as a systemd service:${NC}"
-        echo -e "   ${CYAN}systemctl --user enable cliproxyapi.service${NC}"
+        echo -e "${BLUE}4. Or run as a user systemd service:${NC}"
         echo -e "   ${CYAN}systemctl --user start cliproxyapi.service${NC}"
         echo -e "   ${CYAN}systemctl --user status cliproxyapi.service${NC}"
+        echo -e "   ${CYAN}systemctl --user enable cliproxyapi.service${NC}  # optional autostart"
         echo
         echo -e "${BLUE}5. Read the full documentation:${NC}"
         echo -e "   ${CYAN}https://github.com/router-for-me/CLIProxyAPI${NC}"
@@ -319,7 +321,7 @@ detect_linux_arch() {
             echo "linux_amd64"
             ;;
         arm64|aarch64)
-            echo "linux_arm64"
+            echo "linux_aarch64"
             ;;
         *)
             log_error "Unsupported architecture: $(uname -m). Only x86_64 and arm64 are supported on Linux."
@@ -351,7 +353,7 @@ check_dependencies() {
 
 # Fetch latest release info from GitHub API
 fetch_release_info() {
-    log_info "Fetching latest release information..."
+    log_info "Fetching latest release information..." >&2
     
     local release_info
     if command -v curl >/dev/null 2>&1; then
@@ -381,17 +383,28 @@ extract_release_info() {
         exit 1
     fi
     
-    local expected_filename="CLIProxyAPI_${version}_${os_arch}"
-    local download_url=""
-    
-    # Handle different file extensions
-    if [[ "$os_arch" == windows_* ]]; then
-        expected_filename="${expected_filename}.zip"
-    else
-        expected_filename="${expected_filename}.tar.gz"
+    local arches=("$os_arch")
+    if [[ "$os_arch" == "linux_aarch64" ]]; then
+        arches+=("linux_arm64")
     fi
-    
-    download_url=$(echo "$release_info" | grep -o "\"browser_download_url\": *\"[^\"]*${expected_filename}[^\"]*\"" | cut -d'"' -f4)
+
+    local download_url=""
+    local expected_filename=""
+    for arch in "${arches[@]}"; do
+        expected_filename="CLIProxyAPI_${version}_${arch}"
+
+        # Handle different file extensions
+        if [[ "$arch" == windows_* ]]; then
+            expected_filename="${expected_filename}.zip"
+        else
+            expected_filename="${expected_filename}.tar.gz"
+        fi
+
+        download_url=$(echo "$release_info" | grep -o "\"browser_download_url\": *\"[^\"]*${expected_filename}[^\"]*\"" | cut -d'"' -f4 | head -1)
+        if [[ -n "$download_url" ]]; then
+            break
+        fi
+    done
     
     if [[ -z "$download_url" ]]; then
         log_error "Failed to find download URL for ${expected_filename}"
@@ -439,7 +452,7 @@ backup_config() {
         local backup_file="${backup_dir}/config_${timestamp}.yaml"
         
         cp "$config" "$backup_file"
-        log_info "Configuration backed up to: $backup_file"
+        log_info "Configuration backed up to: $backup_file" >&2
         echo "$backup_file"
     else
         echo ""
@@ -459,7 +472,17 @@ restore_config() {
 
 # Check if systemd service is running
 is_service_running() {
-    systemctl --user is-active --quiet cliproxyapi.service 2>/dev/null
+    systemctl --user is-active --quiet "$SERVICE_NAME" 2>/dev/null
+}
+
+# Check if user systemd can be controlled in this session
+can_use_user_systemd() {
+    command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1
+}
+
+# Check if user service is enabled for login/startup
+is_service_enabled() {
+    systemctl --user is-enabled --quiet "$SERVICE_NAME" 2>/dev/null
 }
 
 # Check if any CLIProxyAPI processes are running
@@ -506,9 +529,14 @@ stop_cliproxyapi_processes() {
 
 # Stop systemd service if running
 stop_service() {
+    if ! can_use_user_systemd; then
+        log_warning "User systemd is not available in this session; skipping service stop"
+        return 0
+    fi
+
     if is_service_running; then
         log_info "Stopping CLIProxyAPI service..."
-        systemctl --user stop cliproxyapi.service
+        systemctl --user stop "$SERVICE_NAME"
         log_success "Service stopped"
     else
         log_info "Service is not running"
@@ -517,29 +545,47 @@ stop_service() {
 
 # Start systemd service
 start_service() {
+    if ! can_use_user_systemd; then
+        log_warning "User systemd is not available in this session"
+        log_info "Try later with: systemctl --user start $SERVICE_NAME"
+        return 0
+    fi
+
     log_info "Starting CLIProxyAPI service..."
-    systemctl --user start cliproxyapi.service
+    if ! systemctl --user start "$SERVICE_NAME"; then
+        log_warning "Could not start service. Check with: systemctl --user status $SERVICE_NAME"
+        return 0
+    fi
     
     # Wait a moment and check if it started successfully
     sleep 2
     if is_service_running; then
         log_success "Service started successfully"
     else
-        log_warning "Service may not have started properly. Check with: systemctl --user status cliproxyapi.service"
+        log_warning "Service may not have started properly. Check with: systemctl --user status $SERVICE_NAME"
     fi
 }
 
 # Restart systemd service
 restart_service() {
+    if ! can_use_user_systemd; then
+        log_warning "User systemd is not available in this session"
+        log_info "Try later with: systemctl --user restart $SERVICE_NAME"
+        return 0
+    fi
+
     log_info "Restarting CLIProxyAPI service..."
-    systemctl --user restart cliproxyapi.service
+    if ! systemctl --user restart "$SERVICE_NAME"; then
+        log_warning "Could not restart service. Check with: systemctl --user status $SERVICE_NAME"
+        return 0
+    fi
     
     # Wait a moment and check if it started successfully
     sleep 2
     if is_service_running; then
         log_success "Service restarted successfully"
     else
-        log_warning "Service may not have started properly. Check with: systemctl --user status cliproxyapi.service"
+        log_warning "Service may not have started properly. Check with: systemctl --user status $SERVICE_NAME"
     fi
 }
 
@@ -547,13 +593,13 @@ restart_service() {
 create_systemd_service() {
     local install_dir="$1"
     local service_file="${install_dir}/cliproxyapi.service"
-    local systemd_dir="$HOME/.config/systemd/user"
-    local systemd_service_file="${systemd_dir}/cliproxyapi.service"
+    local systemd_service_file="${USER_SYSTEMD_DIR}/${SERVICE_NAME}"
     
     log_info "Creating systemd service file..."
     
     # Create systemd user directory
-    mkdir -p "$systemd_dir"
+    mkdir -p "$install_dir"
+    mkdir -p "$USER_SYSTEMD_DIR"
     
     # Create service file content with basic working configuration
     cat > "$service_file" << EOF
@@ -576,15 +622,19 @@ EOF
     # Copy to systemd user directory
     cp "$service_file" "$systemd_service_file"
     
-    # Reload systemd daemon
-    systemctl --user daemon-reload || log_warning "Could not reload systemd daemon (this is normal on first run)"
+    # Reload systemd daemon when user systemd is available. Do not enable autostart.
+    if can_use_user_systemd; then
+        systemctl --user daemon-reload || log_warning "Could not reload user systemd daemon"
+    else
+        log_warning "User systemd is not available in this session; service file was installed only"
+    fi
 
     log_success "Systemd service file created: $service_file"
     log_success "Systemd service installed: $systemd_service_file"
-    log_info "To enable and start the service:"
-    log_info "  systemctl --user enable cliproxyapi.service"
-    log_info "  systemctl --user start cliproxyapi.service"
-    log_info "  systemctl --user status cliproxyapi.service"
+    log_info "Installer does not enable autostart automatically. To start now:"
+    log_info "  systemctl --user start $SERVICE_NAME"
+    log_info "To enable autostart on login:"
+    log_info "  systemctl --user enable $SERVICE_NAME"
 }
 
 # Copy example config if no existing config and setup main directory structure
@@ -596,12 +646,16 @@ setup_config() {
     
     local config="${INSTALL_DIR}/config.yaml"
     local example_config="${version_dir}/config.example.yaml"
-    local executable="${version_dir}/cli-proxy-api"
+    local executable=""
+    executable=$(find "$version_dir" -type f \( -name "cli-proxy-api" -o -name "CLIProxyAPI" \) | head -1)
     
     # Copy executable to main directory
-    if [[ -f "$executable" ]]; then
+    if [[ -n "$executable" && -f "$executable" ]]; then
         cp "$executable" "${INSTALL_DIR}/cli-proxy-api"
         log_success "Copied executable to ${INSTALL_DIR}/cli-proxy-api"
+    else
+        log_error "CLIProxyAPI executable not found in extracted release"
+        exit 1
     fi
     
     # PRIORITY 1: If we have a backup from this upgrade, restore it
@@ -721,10 +775,13 @@ make_executable() {
     local version_dir="$1"
 
     local binary
-    binary=$(find "$version_dir" -name "CLIProxyAPI" -o -name "cli-proxy-api" -type f | head -1)
+    binary=$(find "$version_dir" -type f \( -name "CLIProxyAPI" -o -name "cli-proxy-api" \) | head -1)
     if [[ -n "$binary" ]]; then
         chmod +x "$binary"
         log_success "Made CLIProxyAPI binary executable"
+    else
+        log_error "CLIProxyAPI executable not found in $version_dir"
+        exit 1
     fi
 }
 
@@ -771,7 +828,17 @@ install_cliproxyapi() {
     # Check if already up to date
     if [[ "$is_upgrade" == true && "$current_version" == "$version" ]]; then
         log_success "CLIProxyAPI is already up to date (version $version)"
-        return
+        if [[ -f "${INSTALL_DIR}/cli-proxy-api" ]]; then
+            create_systemd_service "$INSTALL_DIR"
+            if [[ "$service_was_running" == true ]]; then
+                restart_service
+            fi
+        else
+            log_warning "Main executable is missing; reinstalling current version"
+        fi
+        if [[ -f "${INSTALL_DIR}/cli-proxy-api" ]]; then
+            return
+        fi
     fi
     
     # Stop service and processes if running (for upgrades)
@@ -887,8 +954,24 @@ show_status() {
         
         if [[ -f "${INSTALL_DIR}/cliproxyapi.service" ]]; then
             echo "Systemd Service: Available"
-            echo "  To enable: systemctl --user enable cliproxyapi.service"
-            echo "  To start:  systemctl --user start cliproxyapi.service"
+            if can_use_user_systemd; then
+                if is_service_running; then
+                    echo "  Active: running"
+                else
+                    echo "  Active: stopped"
+                fi
+                if is_service_enabled; then
+                    echo "  Autostart: enabled"
+                else
+                    echo "  Autostart: disabled"
+                fi
+            else
+                echo "  Active: unknown (user systemd unavailable)"
+                echo "  Autostart: unknown (user systemd unavailable)"
+            fi
+            echo "  To start:  systemctl --user start $SERVICE_NAME"
+            echo "  To enable: systemctl --user enable $SERVICE_NAME"
+            echo "  To disable autostart: systemctl --user disable $SERVICE_NAME"
         else
             echo "Systemd Service: Missing"
         fi
@@ -1049,7 +1132,8 @@ Features:
   - Downloads latest version from GitHub releases
   - Preserves configuration during upgrades
   - Automatic API key generation
-  - Systemd service file creation
+  - User systemd service file creation
+  - Does not enable autostart unless you run systemctl --user enable yourself
   - Cleans up old versions (keeps latest 2)
 
 Installation Directory: ~/cliproxyapi/
