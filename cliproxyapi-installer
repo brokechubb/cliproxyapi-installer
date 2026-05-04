@@ -319,10 +319,10 @@ detect_linux_arch() {
             echo "linux_amd64"
             ;;
         arm64|aarch64)
-            echo "linux_arm64"
+            echo "linux_aarch64"
             ;;
         *)
-            log_error "Unsupported architecture: $(uname -m). Only x86_64 and arm64 are supported on Linux."
+            log_error "Unsupported architecture: $(uname -m). Only x86_64 and aarch64 are supported on Linux."
             exit 1
             ;;
     esac
@@ -1055,7 +1055,7 @@ Features:
 Installation Directory: ~/cliproxyapi/
 
 Supported Platforms:
-  - Linux: amd64, arm64
+  - Linux: amd64, aarch64
 
 Examples:
   $SCRIPT_NAME              # Install or upgrade
