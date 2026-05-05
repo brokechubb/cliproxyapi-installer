@@ -795,12 +795,6 @@ install_cliproxyapi() {
     if [[ "$current_version" != "none" ]]; then
         log_info "Current CLIProxyAPI version: $current_version"
         is_upgrade=true
-        
-        # Check if service is running before upgrade
-        if is_service_running; then
-            service_was_running=true
-            log_info "Service is currently running and will be restarted after upgrade"
-        fi
     else
         log_info "CLIProxyAPI not installed, performing fresh installation"
     fi
@@ -829,16 +823,15 @@ install_cliproxyapi() {
     if [[ "$is_upgrade" == true && "$current_version" == "$version" ]]; then
         log_success "CLIProxyAPI is already up to date (version $version)"
         if [[ -f "${INSTALL_DIR}/cli-proxy-api" ]]; then
-            create_systemd_service "$INSTALL_DIR"
-            if [[ "$service_was_running" == true ]]; then
-                restart_service
-            fi
-        else
-            log_warning "Main executable is missing; reinstalling current version"
-        fi
-        if [[ -f "${INSTALL_DIR}/cli-proxy-api" ]]; then
             return
         fi
+        log_warning "Main executable is missing; reinstalling current version"
+    fi
+
+    # Check if service is running before an actual install/upgrade
+    if [[ "$is_upgrade" == true ]] && is_service_running; then
+        service_was_running=true
+        log_info "Service is currently running and will be restarted after upgrade"
     fi
     
     # Stop service and processes if running (for upgrades)
